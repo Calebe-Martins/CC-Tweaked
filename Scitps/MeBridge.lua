@@ -1,17 +1,15 @@
--- 1. Busca os periféricos (suporta nomes do MC 1.21.1 e versões anteriores)
+-- 1. Busca os periféricos
 local monitor = peripheral.find("monitor")
 local colony = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
 local me = peripheral.find("me_bridge") or peripheral.find("meBridge")
 
 -- 2. Valida cada periférico antes de iniciar o programa
--- Mapeamento de periféricos: [variável] = "Nome amigável para o erro"
 local perifericos = {
   { obj = monitor, nome = "Monitor" },
   { obj = colony,  nome = "Colony Integrator" },
   { obj = me,      nome = "ME Bridge" }
 }
 
--- Validação individual automática
 for _, item in ipairs(perifericos) do
   if not item.obj then
     print("Erro: " .. item.nome .. " nao encontrado!")
@@ -49,13 +47,45 @@ local function desenharAba(totalPedidos)
   escrever(1, 4, string.rep("-", w), colors.gray)
 end
 
+-- Coleta os pedidos de materiais de todas as obras ativas
+local function buscarPedidosColonia()
+  local okOrdens, ordens = pcall(colony.getWorkOrders)
+  if not okOrdens or type(ordens) ~= "table" then
+    return false, ordens
+  end
+
+  local listaPedidos = {}
+
+  for _, obra in ipairs(ordens) do
+    local okRes, recursos = pcall(ci and ci.getWorkOrderResources or colony.getWorkOrderResources, obra.id)
+    if okRes and type(recursos) == "table" then
+      for _, r in ipairs(recursos) do
+        local nec = r.needs or 0
+        local disp = r.available or 0
+        local entr = r.delivering or 0
+        local falta = nec - (disp + entr)
+
+        if falta > 0 or r.status == "DONT_HAVE" or r.status == "NEED_MORE" then
+          table.insert(listaPedidos, {
+            count = math.max(falta, 1),
+            name = tostring(r.displayName or "Item"),
+            target = tostring(obra.displayName or "Obra")
+          })
+        end
+      end
+    end
+  end
+
+  return true, listaPedidos
+end
+
 -- 4. Busca e exibe as requests
 local function atualizarRequests()
-  local ok, requests = pcall(colony.getRequests)
+  local ok, requests = buscarPedidosColonia()
 
   if not ok or type(requests) ~= "table" then
     desenharAba(0)
-    escrever(2, 6, "Erro ao ler requests da colonia.", colors.red)
+    escrever(2, 6, "Erro ao ler obras: " .. tostring(requests), colors.red)
     return
   end
 
@@ -82,6 +112,11 @@ local function atualizarRequests()
     local maxItemLen = math.floor(w * 0.65) - 9
     if #item > maxItemLen then
       item = item:sub(1, maxItemLen - 2) .. ".."
+    end
+
+    local maxDestLen = w - math.floor(w * 0.65)
+    if #destino > maxDestLen then
+      destino = destino:sub(1, maxDestLen - 2) .. ".."
     end
 
     escrever(2, linha, qtd, colors.lime)
