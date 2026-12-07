@@ -1,10 +1,9 @@
--- painel_colonia-v6.lua
--- 1. Busca os perifericos
+-- 1. Busca os periféricos
 local monitor = peripheral.find("monitor")
 local colony = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
 local me = peripheral.find("me_bridge") or peripheral.find("meBridge")
 
--- 2. Valida cada periferico antes de iniciar o programa
+-- 2. Valida cada periférico antes de iniciar o programa
 local perifericos = {
   { obj = monitor, nome = "Monitor" },
   { obj = colony,  nome = "Colony Integrator" },
@@ -18,33 +17,30 @@ for _, item in ipairs(perifericos) do
   end
 end
 
--- Lado onde o bau de teste esta encostado no ME Bridge ("up", "down", "north", "south", "east", "west")
+-- Lado onde o bau de teste (ou Postbox/Stash) esta encostado no ME Bridge
 local LADO_BAU = "up"
 
--- 3. Configuracao do Monitor 5x5
+-- 3. Configuração do Monitor 5x5
 monitor.setTextScale(1)
 local w, h = monitor.getSize()
 
--- Estados da navegacao
+-- Estados da navegação
 local telaAtual = "ABAS" -- "ABAS" ou "DETALHE"
 local abaAtual = "BUILD" -- "BUILD" ou "UPGRADE"
 local obraSelecionada = nil
-local paginaDetalhe = 1
 local mensagemAcao = nil
+local corMensagemAcao = colors.lime
 
--- Guarda as areas clicaveis
+-- Guarda as áreas clicáveis
 local areaAbaBuild = {}
 local areaAbaUpgrade = {}
 local areaVoltar = {}
 local areaEnviarTudo = {}
-local areaPagAnt = {}
-local areaPagProx = {}
 local cardsClicaveis = {}
-local botoesItem = {}
+local botoesItens = {}
 
 -- Helper para preencher blocos de cor
 local function preencherCaixa(x, y, larg, alt, cor)
-  if larg <= 0 or alt <= 0 then return end
   monitor.setBackgroundColor(cor)
   for linha = 0, alt - 1 do
     monitor.setCursorPos(x, y + linha)
@@ -62,22 +58,22 @@ local function escrever(x, y, texto, corTexto, corFundo)
   monitor.setTextColor(colors.white)
 end
 
--- Helper para verificar clique dentro de uma area
+-- Helper para verificar clique dentro de uma área
 local function clicouEm(tx, ty, area)
   return area and area.x1 and tx >= area.x1 and tx <= area.x2 and ty >= area.y1 and ty <= area.y2
 end
 
--- Extrai o ID tecnico do item da tabela do Colony Integrator (suporta MC 1.20 e 1.21+)
-local function obterItemId(recurso)
-  if type(recurso.item) == "table" then
-    if recurso.item.id then return recurso.item.id end
-    if recurso.item.name then return recurso.item.name end
-  elseif type(recurso.item) == "string" then
-    return recurso.item
-  end
-  if recurso.id and type(recurso.id) == "string" then return recurso.id end
-  if recurso.name and type(recurso.name) == "string" then return recurso.name end
-  return nil
+-- Traduz os estagios tecnicos do MineColonies para portugues
+local function traduzirEstagio(stage)
+  local s = tostring(stage or ""):upper()
+  if s == "" or s == "NIL" then return "Em andamento" end
+  if s:find("SOLID") then return "Nivelando" end
+  if s:find("DECORATE") then return "Decorando" end
+  if s:find("CLEAR") then return "Limpando terreno" end
+  if s:find("STRUCTURE") or s:find("BUILD") then return "Construindo" end
+  if s:find("REMOVE") or s:find("DESTROY") then return "Demolindo" end
+  if s:find("ENTIT") then return "Finalizando" end
+  return tostring(stage)
 end
 
 -- Conta quantas obras existem em cada categoria
@@ -94,13 +90,123 @@ local function contarObras(ordens)
   return builds, upgrades
 end
 
--- Barra inferior padrao
+-- Extrai o filtro tecnico do item (name + nbt se existir) para o ME Bridge
+local function criarFiltroItem(recurso)
+  local itemId = nil
+  local itemNbt = nil
+
+  if type(recurso.item) == "table" then
+    itemId = recurso.item.name or recurso.item.id
+    itemNbt = recurso.item.nbt or recurso.item.fingerprint
+  elseif type(recurso.item) == "string" then
+    itemId = recurso.item
+  else
+    itemId = recurso.name or recurso.id
+  end
+
+  if not itemId or itemId == "" then
+    return nil
+  end
+
+  local filtro = { name = itemId }
+  if itemNbt and itemNbt ~= "" then
+    filtro.nbt = itemNbt
+  end
+  return filtro
+end
+
+-- Consulta o ME Bridge (suporta campo 'count' do MC 1.21.1 e 'amount' legado)
+local function checarStatusAE2(filtro, qtdFalta)
+  if not filtro then return "S/PAT", 0 end
+
+  local okGet, noEstoque = pcall(me.getItem, filtro)
+  local qtdAE = 0
+  if okGet and type(noEstoque) == "table" then
+    qtdAE = noEstoque.count or noEstoque.amount or 0
+  end
+
+  -- Fallback: se buscou com NBT e deu 0, tenta sem NBT caso seja item comum
+  if qtdAE == 0 and filtro.nbt then
+    local okFallback, estSemNbt = pcall(me.getItem, { name = filtro.name })
+    if okFallback and type(estSemNbt) == "table" then
+      qtdAE = estSemNbt.count or estSemNbt.amount or 0
+    end
+  end
+
+  if qtdAE >= qtdFalta then
+    return "OK", qtdAE
+  elseif qtdAE > 0 then
+    return "PARCIAL", qtdAE
+  elseif me.isCrafting and me.isCrafting(filtro) then
+    return "CRAFTING", 0
+  elseif me.isCraftable and me.isCraftable(filtro) then
+    return "CRAFT", 0
+  else
+    return "S/PAT", 0
+  end
+end
+
+-- Exporta um unico item para o bau encostado no ME Bridge
+local function exportarItemUnico(itemObj)
+  if not itemObj.filtro or itemObj.qtdAE <= 0 then
+    mensagemAcao = "Item indisponivel no AE2!"
+    corMensagemAcao = colors.red
+    return
+  end
+
+  local qtdEnviar = math.min(itemObj.qtdAE, itemObj.count)
+  local filtroEnvio = { name = itemObj.filtro.name, count = qtdEnviar }
+  if itemObj.filtro.nbt then
+    filtroEnvio.nbt = itemObj.filtro.nbt
+  end
+
+  local okExp, exportados = pcall(me.exportItem, filtroEnvio, LADO_BAU)
+  if okExp and type(exportados) == "number" and exportados > 0 then
+    mensagemAcao = string.format("Enviado: %dx %s", exportados, itemObj.name)
+    corMensagemAcao = colors.lime
+  else
+    mensagemAcao = "Falha ao exportar (bau cheio?)"
+    corMensagemAcao = colors.red
+  end
+end
+
+-- Exporta todos os itens disponiveis da obra de uma vez
+local function exportarTodosItens(listaFaltando)
+  local tiposEnviados = 0
+  local totalUnidades = 0
+
+  for _, itemObj in ipairs(listaFaltando) do
+    if itemObj.filtro and itemObj.qtdAE > 0 then
+      local qtdEnviar = math.min(itemObj.qtdAE, itemObj.count)
+      local filtroEnvio = { name = itemObj.filtro.name, count = qtdEnviar }
+      if itemObj.filtro.nbt then
+        filtroEnvio.nbt = itemObj.filtro.nbt
+      end
+
+      local okExp, exportados = pcall(me.exportItem, filtroEnvio, LADO_BAU)
+      if okExp and type(exportados) == "number" and exportados > 0 then
+        tiposEnviados = tiposEnviados + 1
+        totalUnidades = totalUnidades + exportados
+      end
+    end
+  end
+
+  if tiposEnviados > 0 then
+    mensagemAcao = string.format("Enviados %d tipos (%d itens)!", tiposEnviados, totalUnidades)
+    corMensagemAcao = colors.lime
+  else
+    mensagemAcao = "Nenhum item no AE2 para enviar."
+    corMensagemAcao = colors.orange
+  end
+end
+
+-- Barra inferior padrão
 local function desenharFooter(texto)
   preencherCaixa(1, h, w, 1, colors.gray)
   escrever(2, h, texto, colors.lightGray, colors.gray)
 end
 
--- Cabecalho da Tela Principal (com Abas BUILD e UPGRADE)
+-- Cabeçalho da Tela Principal (com Abas BUILD e UPGRADE)
 local function desenharHeaderAbas(qtdBuild, qtdUpgrade)
   preencherCaixa(1, 1, w, 3, colors.blue)
 
@@ -127,7 +233,7 @@ local function desenharHeaderAbas(qtdBuild, qtdUpgrade)
   escrever(xUpgrade, 3, txtUpgrade, corTextoUpg, corFundoUpg)
 end
 
--- Cabecalho da Tela de Detalhes (com botao VOLTAR)
+-- Cabeçalho da Tela de Detalhes (com botão VOLTAR)
 local function desenharHeaderDetalhe(titulo)
   preencherCaixa(1, 1, w, 3, colors.blue)
 
@@ -197,7 +303,7 @@ local function desenharTelaAbas(limpar)
         escrever(3, y, nome, colors.white, colors.gray)
 
         if obra.isClaimed then
-          local fase = tostring(obra.stage or "EM ANDAMENTO")
+          local fase = traduzirEstagio(obra.stage)
           escrever(3, y + 1, "> Em obra (" .. fase .. ") [Ver]", colors.yellow, colors.gray)
         else
           escrever(3, y + 1, "> Aguardando builder [Ver]", colors.orange, colors.gray)
@@ -224,63 +330,39 @@ local function desenharTelaAbas(limpar)
   end
 end
 
--- Checa status de um item no ME Bridge
-local function checarStatusAE2(itemId, qtdFalta)
-  if not itemId then return "S/ID", 0 end
-  local ok, noEstoque = pcall(me.getItem, { name = itemId })
-  local qtdAE = (ok and noEstoque and noEstoque.amount) or 0
+-- Coleta lista atualizada de itens faltantes com status do AE2 (oculta itens em entrega)
+local function obterItensFaltandoObra(obraId)
+  local okRes, recursos = pcall(colony.getWorkOrderResources, obraId)
+  local faltando = {}
 
-  if qtdAE >= qtdFalta then
-    return "OK", qtdAE
-  elseif qtdAE > 0 then
-    return "PARCIAL", qtdAE
-  end
+  if okRes and type(recursos) == "table" then
+    for _, r in ipairs(recursos) do
+      local nec = r.needs or 0
+      local disp = r.available or 0
+      local entr = r.delivering or 0
+      local statusColonia = tostring(r.status or ""):upper()
+      local falta = nec - (disp + entr)
 
-  local okCraft, craftavel = pcall(me.isCraftable, { name = itemId })
-  if okCraft and craftavel then
-    return "CRAFT", 0
-  end
+      -- Ignora completamente itens que ja estao em entrega ou disponiveis na colonia
+      local emEntrega = (entr > 0) or (statusColonia == "DELIVERING") or (statusColonia == "HAVE")
 
-  return "S/PAT", 0
-end
+      if not emEntrega and (falta > 0 or statusColonia == "DONT_HAVE" or statusColonia == "NEED_MORE") then
+        local qtdReal = math.max(falta, 1)
+        local filtro = criarFiltroItem(r)
+        local statusAE, qtdAE = checarStatusAE2(filtro, qtdReal)
 
--- Exporta um unico item disponivel para o bau
-local function exportarItemUnico(item)
-  if not item or not item.itemId or item.qtdAE <= 0 then
-    return "Item indisponivel no AE2."
-  end
-
-  local qtdParaEnviar = math.min(item.qtdAE, item.count)
-  local ok, enviados = pcall(me.exportItem, { name = item.itemId, count = qtdParaEnviar }, LADO_BAU)
-
-  if ok and enviados and enviados > 0 then
-    return string.format("Enviado: %dx %s", enviados, item.name)
-  else
-    return "Falha ao exportar (bau cheio?)"
-  end
-end
-
--- Exporta todos os itens disponiveis da lista para o bau
-local function exportarTodosDisponiveis(lista)
-  local tiposEnviados = 0
-  local totalUnidades = 0
-
-  for _, item in ipairs(lista) do
-    if item.itemId and item.qtdAE > 0 then
-      local qtdParaEnviar = math.min(item.qtdAE, item.count)
-      local ok, enviados = pcall(me.exportItem, { name = item.itemId, count = qtdParaEnviar }, LADO_BAU)
-      if ok and enviados and enviados > 0 then
-        tiposEnviados = tiposEnviados + 1
-        totalUnidades = totalUnidades + enviados
+        table.insert(faltando, {
+          count = qtdReal,
+          name = tostring(r.displayName or "Item"),
+          filtro = filtro,
+          statusAE = statusAE,
+          qtdAE = qtdAE
+        })
       end
     end
   end
 
-  if tiposEnviados > 0 then
-    return string.format("Enviados %d itens (%d un.)", tiposEnviados, totalUnidades)
-  else
-    return "Nada disponivel no AE2."
-  end
+  return faltando
 end
 
 -- TELA 2: Detalhes da Obra Clicada
@@ -307,15 +389,13 @@ local function desenharTelaDetalhe(limpar)
   end
 
   areaEnviarTudo = {}
-  areaPagAnt = {}
-  areaPagProx = {}
-  botoesItem = {}
+  botoesItens = {}
 
   local nomeObra = tostring(obraSelecionada.displayName or "Obra")
   local nivelObra = tostring(obraSelecionada.targetLevel or obraSelecionada.level or "?")
   desenharHeaderDetalhe(nomeObra .. " (Nv." .. nivelObra .. ")")
 
-  -- CASO 1: Obra SEM Builder atribuido
+  -- CASO 1: Obra SEM Builder atribuído
   if not obraSelecionada.isClaimed then
     preencherCaixa(1, 4, w, h - 4, colors.black)
     local boxLarg = w - 4
@@ -336,123 +416,78 @@ local function desenharTelaDetalhe(limpar)
   end
 
   -- CASO 2: Obra COM Builder trabalhando
-  local okRes, recursos = pcall(colony.getWorkOrderResources, obraSelecionada.id)
-  local faltando = {}
+  local faltando = obterItensFaltandoObra(obraSelecionada.id)
 
-  if okRes and type(recursos) == "table" then
-    for _, r in ipairs(recursos) do
-      local nec = r.needs or 0
-      local disp = r.available or 0
-      local entr = r.delivering or 0
-      local falta = nec - (disp + entr)
+  -- Limpa faixa superior (linhas 4 a 6) antes de desenhar texto + botao
+  preencherCaixa(1, 4, w, 3, colors.black)
 
-      if falta > 0 or r.status == "DONT_HAVE" or r.status == "NEED_MORE" then
-        local qtdFalta = math.max(falta, 1)
-        local itemId = obterItemId(r)
-        local statusAE, qtdAE = checarStatusAE2(itemId, qtdFalta)
-
-        table.insert(faltando, {
-          count = qtdFalta,
-          name = tostring(r.displayName or "Item"),
-          itemId = itemId,
-          statusAE = statusAE,
-          qtdAE = qtdAE
-        })
-      end
-    end
-  end
-
-  -- Area superior (linhas 4 a 6): Info na esquerda + Botao [ ENVIAR TUDO ] de 3 linhas na direita
   local txtBtnTudo = " ENVIAR TUDO "
-  local larguraBtnTudo = #txtBtnTudo
-  local bxTudo = w - larguraBtnTudo
-  local larguraEsquerda = bxTudo - 2
-
-  preencherCaixa(1, 4, larguraEsquerda + 1, 3, colors.black)
-
-  local fase = tostring(obraSelecionada.stage or "EM ANDAMENTO")
-  local linhaInfo1 = "Builder ativo: " .. fase
-  if #linhaInfo1 > larguraEsquerda then
-    linhaInfo1 = linhaInfo1:sub(1, larguraEsquerda - 2) .. ".."
-  end
-  escrever(2, 4, linhaInfo1, colors.lime, colors.black)
-
-  if mensagemAcao then
-    local msgCurta = mensagemAcao
-    if #msgCurta > larguraEsquerda then
-      msgCurta = msgCurta:sub(1, larguraEsquerda - 2) .. ".."
-    end
-    escrever(2, 6, msgCurta, colors.cyan, colors.black)
-  else
-    escrever(2, 6, "Bau destino: " .. LADO_BAU:upper(), colors.lightGray, colors.black)
-  end
+  local bxTudo = w - #txtBtnTudo
+  local maxTextoEsquerda = w - 2
 
   if #faltando > 0 then
     areaEnviarTudo = { x1 = bxTudo, x2 = w - 1, y1 = 4, y2 = 6 }
-    preencherCaixa(bxTudo, 4, larguraBtnTudo, 3, colors.green)
+    preencherCaixa(bxTudo, 4, #txtBtnTudo, 3, colors.green)
     escrever(bxTudo, 5, txtBtnTudo, colors.white, colors.green)
-  else
-    preencherCaixa(bxTudo, 4, larguraBtnTudo, 3, colors.black)
+    maxTextoEsquerda = bxTudo - 3
   end
 
-  -- Cabecalho da tabela (linhas 8 e 9)
-  local colAE2 = w - 14
+  local textoInfo = mensagemAcao or ("Builder: " .. traduzirEstagio(obraSelecionada.stage))
+  local corInfo = mensagemAcao and corMensagemAcao or colors.lime
+  if #textoInfo > maxTextoEsquerda then
+    textoInfo = textoInfo:sub(1, maxTextoEsquerda - 2) .. ".."
+  end
+  escrever(2, 5, textoInfo, corInfo, colors.black)
+
+  -- Posições das colunas
+  local colAE = w - 16
   local colAcao = w - 7
 
-  preencherCaixa(1, 7, w, 3, colors.black)
-  escrever(2, 8, "QTD", colors.yellow)
-  escrever(8, 8, "ITEM SOLICITADO", colors.yellow)
-  escrever(colAE2, 8, "AE2", colors.yellow)
-  escrever(colAcao, 8, "ACAO", colors.yellow)
-  escrever(1, 9, string.rep("-", w), colors.gray)
+  escrever(2, 7, "QTD", colors.yellow)
+  escrever(8, 7, "ITEM SOLICITADO", colors.yellow)
+  escrever(colAE, 7, "AE2", colors.yellow)
+  escrever(colAcao, 7, "ACAO", colors.yellow)
+  escrever(1, 8, string.rep("-", w), colors.gray)
 
-  local inicioY = 10
-  local linhasDisponiveis = h - inicioY - 1
+  -- Limpa area da lista (linha 9 ate h-1)
+  preencherCaixa(1, 9, w, h - 9, colors.black)
 
   if #faltando == 0 then
-    preencherCaixa(1, inicioY, w, linhasDisponiveis + 1, colors.black)
-    escrever(2, inicioY + 1, "Nenhum material pendente no momento!", colors.lime)
+    escrever(2, 10, "Nenhum material pendente no momento!", colors.lime)
     desenharFooter("Obra abastecida | Toque em VOLTAR")
     return
   end
 
-  -- Paginacao
-  local totalPaginas = math.max(1, math.ceil(#faltando / linhasDisponiveis))
-  if paginaDetalhe > totalPaginas then paginaDetalhe = totalPaginas end
-  local idxInicio = (paginaDetalhe - 1) * linhasDisponiveis + 1
-  local idxFim = math.min(#faltando, idxInicio + linhasDisponiveis - 1)
-
-  local linha = inicioY
-  for i = idxInicio, idxFim do
-    local req = faltando[i]
-    preencherCaixa(1, linha, w, 1, colors.black)
+  local linha = 9
+  for _, req in ipairs(faltando) do
+    if linha > h - 1 then
+      desenharFooter("... e mais " .. (#faltando - (linha - 9)) .. " itens ocultos")
+      return
+    end
 
     local qtd = tostring(req.count) .. "x"
     local item = req.name
 
-    local maxItemLen = colAE2 - 10
+    local maxItemLen = colAE - 9
     if #item > maxItemLen then
       item = item:sub(1, maxItemLen - 2) .. ".."
     end
 
-    local corSt = colors.red
-    if req.statusAE == "OK" then
-      corSt = colors.lime
-    elseif req.statusAE == "PARCIAL" then
-      corSt = colors.yellow
-    elseif req.statusAE == "CRAFT" then
-      corSt = colors.cyan
-    end
-
     escrever(2, linha, qtd, colors.lime)
     escrever(8, linha, item, colors.white)
-    escrever(colAE2, linha, req.statusAE, corSt)
 
+    -- Coluna Status AE2
+    local corSt = colors.red
+    if req.statusAE == "OK" then corSt = colors.lime
+    elseif req.statusAE == "PARCIAL" or req.statusAE == "CRAFTING" then corSt = colors.yellow
+    elseif req.statusAE == "CRAFT" then corSt = colors.cyan end
+    escrever(colAE, linha, req.statusAE, corSt)
+
+    -- Coluna Botao Individual [ENVIAR]
     if req.qtdAE > 0 then
       local txtBtnItem = "ENVIAR"
-      preencherCaixa(colAcao, linha, #txtBtnItem, 1, colors.blue)
-      escrever(colAcao, linha, txtBtnItem, colors.white, colors.blue)
-      table.insert(botoesItem, {
+      escrever(colAcao, linha, txtBtnItem, colors.black, colors.lime)
+      table.insert(botoesItens, {
         x1 = colAcao,
         x2 = colAcao + #txtBtnItem - 1,
         y1 = linha,
@@ -466,22 +501,10 @@ local function desenharTelaDetalhe(limpar)
     linha = linha + 1
   end
 
-  if linha <= h - 1 then
-    preencherCaixa(1, linha, w, h - linha, colors.black)
-  end
-
-  desenharFooter(string.format("Pag %d/%d | ENVIAR ou ENVIAR TUDO", paginaDetalhe, totalPaginas))
-  if paginaDetalhe > 1 then
-    areaPagAnt = { x1 = w - 9, x2 = w - 6, y1 = h, y2 = h }
-    escrever(w - 9, h, " < ", colors.white, colors.blue)
-  end
-  if paginaDetalhe < totalPaginas then
-    areaPagProx = { x1 = w - 4, x2 = w - 1, y1 = h, y2 = h }
-    escrever(w - 4, h, " > ", colors.white, colors.blue)
-  end
+  desenharFooter("Toque em ENVIAR ou ENVIAR TUDO")
 end
 
--- Funcao central de renderizacao
+-- Função central de renderização
 local function renderizar(limpar)
   if telaAtual == "ABAS" then
     desenharTelaAbas(limpar)
@@ -500,73 +523,43 @@ while true do
   if event == "monitor_touch" then
     local tx, ty = tonumber(p2), tonumber(p3)
 
-    if telaAtual == "ABAS" then
-      if clicouEm(tx, ty, areaAbaBuild) and abaAtual ~= "BUILD" then
-        abaAtual = "BUILD"
-        renderizar(true)
-      elseif clicouEm(tx, ty, areaAbaUpgrade) and abaAtual ~= "UPGRADE" then
-        abaAtual = "UPGRADE"
-        renderizar(true)
-      else
-        for _, card in ipairs(cardsClicaveis) do
-          if clicouEm(tx, ty, card) then
-            obraSelecionada = card.obra
-            paginaDetalhe = 1
-            mensagemAcao = nil
-            telaAtual = "DETALHE"
-            renderizar(true)
-            break
-          end
-        end
-      end
-
-    elseif telaAtual == "DETALHE" then
-      if clicouEm(tx, ty, areaVoltar) then
-        obraSelecionada = nil
-        mensagemAcao = nil
-        telaAtual = "ABAS"
-        renderizar(true)
-
-      elseif clicouEm(tx, ty, areaEnviarTudo) then
-        local okRes, recursos = pcall(colony.getWorkOrderResources, obraSelecionada.id)
-        local listaAtual = {}
-        if okRes and type(recursos) == "table" then
-          for _, r in ipairs(recursos) do
-            local nec = r.needs or 0
-            local disp = r.available or 0
-            local entr = r.delivering or 0
-            local falta = nec - (disp + entr)
-            if falta > 0 or r.status == "DONT_HAVE" or r.status == "NEED_MORE" then
-              local qtdFalta = math.max(falta, 1)
-              local itemId = obterItemId(r)
-              local statusAE, qtdAE = checarStatusAE2(itemId, qtdFalta)
-              table.insert(listaAtual, {
-                count = qtdFalta,
-                name = tostring(r.displayName or "Item"),
-                itemId = itemId,
-                statusAE = statusAE,
-                qtdAE = qtdAE
-              })
+    if tx and ty then
+      if telaAtual == "ABAS" then
+        if clicouEm(tx, ty, areaAbaBuild) and abaAtual ~= "BUILD" then
+          abaAtual = "BUILD"
+          renderizar(true)
+        elseif clicouEm(tx, ty, areaAbaUpgrade) and abaAtual ~= "UPGRADE" then
+          abaAtual = "UPGRADE"
+          renderizar(true)
+        else
+          for _, card in ipairs(cardsClicaveis) do
+            if clicouEm(tx, ty, card) then
+              obraSelecionada = card.obra
+              mensagemAcao = nil
+              telaAtual = "DETALHE"
+              renderizar(true)
+              break
             end
           end
         end
-        mensagemAcao = exportarTodosDisponiveis(listaAtual)
-        renderizar(false)
 
-      elseif clicouEm(tx, ty, areaPagAnt) then
-        paginaDetalhe = paginaDetalhe - 1
-        renderizar(false)
-
-      elseif clicouEm(tx, ty, areaPagProx) then
-        paginaDetalhe = paginaDetalhe + 1
-        renderizar(false)
-
-      else
-        for _, btn in ipairs(botoesItem) do
-          if clicouEm(tx, ty, btn) then
-            mensagemAcao = exportarItemUnico(btn.item)
-            renderizar(false)
-            break
+      elseif telaAtual == "DETALHE" then
+        if clicouEm(tx, ty, areaVoltar) then
+          obraSelecionada = nil
+          mensagemAcao = nil
+          telaAtual = "ABAS"
+          renderizar(true)
+        elseif clicouEm(tx, ty, areaEnviarTudo) then
+          local listaAtual = obterItensFaltandoObra(obraSelecionada.id)
+          exportarTodosItens(listaAtual)
+          renderizar(false)
+        else
+          for _, btn in ipairs(botoesItens) do
+            if clicouEm(tx, ty, btn) then
+              exportarItemUnico(btn.item)
+              renderizar(false)
+              break
+            end
           end
         end
       end
