@@ -1,0 +1,803 @@
+=== RECURSOS DA OBRA 106 ===
+Sucesso: true
+Total itens: 21
+1 = {
+  item = {
+    tags = {
+    }
+    name = domum_ornamentum:architectscutter
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Architect's Cutter]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 1
+  displayName = Architect's Cutter
+}
+2 = {
+  item = {
+    tags = {
+      minecraft:item/minecolonies:mechanic_ingredient = true
+      minecraft:item/c:storage_blocks/coal = true
+      minecraft:item/minecolonies:reduceable_product_excluded = true
+      minecraft:item/minecolonies:stonemason_product_excluded = true
+      minecraft:item/c:storage_blocks = true
+      minecraft:item/minecolonies:stonemason_ingredient_excluded = true
+      minecraft:item/minecolonies:sawmill_product_excluded = true
+      minecraft:item/minecolonies:storage_blocks = true
+      minecraft:item/minecolonies:mechanic_product = true
+      minecraft:item/minecolonies:blacksmith_product_excluded = true
+      minecraft:item/minecolonies:blacksmith_ingredient_excluded = true
+      minecraft:item/chipped:coal_block = true
+    }
+    name = minecraft:coal_block
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Block of Coal]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 1
+  displayName = Block of Coal
+}
+3 = {
+  item = {
+    tags = {
+    }
+    count = 1
+    name = domum_ornamentum:shingle_flat
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    components = {
+      domum_ornamentum:texture_data = {
+        minecraft:block/oak_planks = minecraft:stone_bricks
+        minecraft:block/clay = domum_ornamentum:cobblestone_extra
+      }
+    }
+    nbt = 71384dfea4457f65dfc110034bb72b4c
+    displayName = [Cobblestone Extra Flat Shingles]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 23
+  displayName = Cobblestone Extra Flat Shingles
+}
+4 = {
+  item = {
+    tags = {
+    }
+    count = 1
+    name = domum_ornamentum:shingle
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    components = {
+      domum_ornamentum:texture_data = {
+        minecraft:block/oak_planks = minecraft:oak_planks
+        minecraft:block/clay = domum_ornamentum:cobblestone_extra
+      }
+    }
+    nbt = 6fc6b55399d3e6ce7a7cd2b7221baf13
+    displayName = [Cobblestone Extra Shingles]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 35
+  displayName = Cobblestone Extra Shingles
+}
+5 = {
+  item = {
+    tags = {
+    }
+    count = 1
+    name = domum_ornamentum:shingle_slab
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    components = {
+      domum_ornamentum:texture_data = {
+        minecraft:block/oak_planks = domum_ornamentum:cobblestone_extra
+        minecraft:block/dark_oak_planks = minecraft:oak_planks
+      }
+    }
+    nbt = eac8f93057c6cde55c2b0074ee6dde62
+    displayName = [Cobblestone Extra Shingles]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 10
+  displayName = Cobblestone Extra Shingles
+}
+6 = {
+  item = {
+    tags = {
+      minecraft:item/c:player_workstations/crafting_tables = true
+      minecraft:item/c:workbenches = true
+    }
+    name = minecraft:crafting_table
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Crafting Table]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 1
+  displayName = Crafting Table
+}
+7 = {
+  item = {
+    tags = {
+    }
+    count = 1
+    name = domum_ornamentum:vanilla_fence_compat
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    components = {
+      domum_ornamentum:texture_data = {
+        minecraft:block/oak_planks = minecraft:cut_copper
+      }
+    }
+    nbt = ec5ace1bdeaf107376ae2e218e262b76
+    displayName = [Cut Copper Fence]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 2
+  displayName = Cut Copper Fence
+}
+8 = {
+  item = {
+    tags = {
+    }
+    count = 1
+    name = domum_ornamentum:framed
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    components = {
+      domum_ornamentum:texture_data = {
+        minecraft:block/oak_planks = minecraft:cut_copper
+        minecraft:block/dark_oak_planks = minecraft:stripped_oak_wood
+      }
+    }
+    nbt = 2690bc8b055d6062655d7c4c9f80da46
+    displayName = [Framed Stripped Oak Wood]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 4
+  displayName = Framed Stripped Oak Wood
+}
+9 = {
+  item = {
+    tags = {
+      minecraft:item/c:furnaces = true
+      minecraft:item/oritech:recyclable/gravel = true
+      minecraft:item/c:player_workstations/furnaces = true
+    }
+    name = minecraft:furnace
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:container = {
+      }
+      minecraft:lore = {
+      }
+      minecraft:repair_cost = 0
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Furnace]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 3
+  displayName = Furnace
+}
+10 = {
+  item = {
+    tags = {
+    }
+    count = 1
+    name = domum_ornamentum:panel
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    components = {
+      minecraft:block_state = {
+        type = full
+      }
+      domum_ornamentum:texture_data = {
+        minecraft:block/oak_planks = minecraft:glass
+      }
+    }
+    nbt = 303083c044584fdd65a8cf1d71a7026e
+    displayName = [Glass Panel]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 9
+  displayName = Glass Panel
+}
+11 = {
+  item = {
+    tags = {
+      minecraft:item/minecraft:doors = true
+      minecraft:item/chipped:spruce_door = true
+      minecraft:item/minecraft:wooden_doors = true
+      minecraft:item/camol:disallowed_camo_blocks = true
+    }
+    name = minecraft:spruce_door
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Spruce Door]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 2
+  displayName = Spruce Door
+}
+12 = {
+  item = {
+    tags = {
+      minecraft:item/oritech:recyclable/gravel = true
+      minecraft:item/minecolonies:blacksmith_product_excluded = true
+      minecraft:item/minecolonies:stonemason_product = true
+      minecraft:item/minecraft:stairs = true
+      minecraft:item/minecolonies:stonemason_ingredient = true
+      minecraft:item/minecolonies:stonesmeltery_ingredient = true
+    }
+    name = minecraft:stone_brick_stairs
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Stone Brick Stairs]
+  }
+  available = 1
+  delivering = 0
+  status = DONT_HAVE
+  needs = 12
+  displayName = Stone Brick Stairs
+}
+13 = {
+  item = {
+    tags = {
+      minecraft:item/minecolonies:stonesmeltery_product = true
+      minecraft:item/oritech:recyclable/gravel = true
+      minecraft:item/minecolonies:stonemason_ingredient = true
+      minecraft:item/minecolonies:reduceable_ingredient = true
+      minecraft:item/minecolonies:stonemason_product = true
+      minecraft:item/minecolonies:blacksmith_product_excluded = true
+      minecraft:item/minecraft:stone_bricks = true
+      minecraft:item/minecolonies:stonesmeltery_ingredient = true
+    }
+    name = minecraft:stone_bricks
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Stone Bricks]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 64
+  displayName = Stone Bricks
+}
+14 = {
+  item = {
+    tags = {
+      minecraft:item/minecolonies:sawmill_ingredient = true
+      minecraft:item/productivetrees:strippable_logs = true
+      minecraft:item/minecraft:completes_find_tree_tutorial = true
+      minecraft:item/minecraft:logs_that_burn = true
+      minecraft:item/productivebees:flowers/lumber = true
+      minecraft:item/c:stripped_logs = true
+      minecraft:item/minecraft:oak_logs = true
+      minecraft:item/chipped:stripped_oak_log = true
+      minecraft:item/minecolonies:stonemason_ingredient_excluded = true
+      minecraft:item/minecraft:logs = true
+      minecraft:item/minecolonies:reduceable_ingredient = true
+    }
+    name = minecraft:stripped_oak_log
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Stripped Oak Log]
+  }
+  available = 0
+  delivering = 0
+  status = DONT_HAVE
+  needs = 5
+  displayName = Stripped Oak Log
+}
+15 = {
+  item = {
+    tags = {
+      minecraft:item/chipped:lantern = true
+      minecraft:item/ad_astra:destroyed_in_space = true
+      minecraft:item/minecolonies:mechanic_product = true
+      minecraft:item/minecolonies:blacksmith_product_excluded = true
+      minecraft:item/minecolonies:stonemason_product_excluded = true
+      minecraft:item/minecolonies:sawmill_product_excluded = true
+    }
+    name = minecraft:lantern
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Lantern]
+  }
+  available = 14
+  delivering = 0
+  status = NOT_NEEDED
+  needs = 9
+  displayName = Lantern
+}
+16 = {
+  item = {
+    tags = {
+    }
+    name = biomeswevegone:lush_dirt
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Lush Dirt]
+  }
+  available = 898
+  delivering = 0
+  status = NOT_NEEDED
+  needs = 1
+  displayName = Lush Dirt
+}
+17 = {
+  item = {
+    tags = {
+      minecraft:item/c:fences = true
+      minecraft:item/minecraft:wooden_fences = true
+      minecraft:item/minecraft:fences = true
+      minecraft:item/c:fences/wooden = true
+    }
+    name = minecraft:spruce_fence
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Spruce Fence]
+  }
+  available = 94
+  delivering = 0
+  status = NOT_NEEDED
+  needs = 22
+  displayName = Spruce Fence
+}
+18 = {
+  item = {
+    tags = {
+      minecraft:item/minecolonies:sawmill_ingredient = true
+      minecraft:item/productivetrees:strippable_logs = true
+      minecraft:item/minecraft:completes_find_tree_tutorial = true
+      minecraft:item/minecraft:logs_that_burn = true
+      minecraft:item/productivebees:flowers/lumber = true
+      minecraft:item/minecraft:spruce_logs = true
+      minecraft:item/minecolonies:reduceable_ingredient = true
+      minecraft:item/minecolonies:stonemason_ingredient_excluded = true
+      minecraft:item/minecraft:logs = true
+      minecraft:item/chipped:spruce_log = true
+    }
+    name = minecraft:spruce_log
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Spruce Log]
+  }
+  available = 314
+  delivering = 0
+  status = NOT_NEEDED
+  needs = 9
+  displayName = Spruce Log
+}
+19 = {
+  item = {
+    tags = {
+      minecraft:item/minecolonies:sawmill_product = true
+      minecraft:item/handcrafted:counter_materials = true
+      minecraft:item/handcrafted:trim_materials = true
+      minecraft:item/minecolonies:stonemason_product_excluded = true
+      minecraft:item/minecolonies:reduceable_ingredient = true
+      minecraft:item/minecolonies:stonemason_ingredient_excluded = true
+      minecraft:item/minecolonies:blacksmith_product_excluded = true
+      minecraft:item/minecraft:planks = true
+      minecraft:item/chipped:spruce_planks = true
+    }
+    name = minecraft:spruce_planks
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Spruce Planks]
+  }
+  available = 233
+  delivering = 0
+  status = NOT_NEEDED
+  needs = 98
+  displayName = Spruce Planks
+}
+20 = {
+  item = {
+    tags = {
+      minecraft:item/minecolonies:sawmill_product = true
+      minecraft:item/minecolonies:stonemason_product = true
+      minecraft:item/minecolonies:stonemason_product_excluded = true
+      minecraft:item/minecolonies:stonesmeltery_ingredient = true
+      minecraft:item/minecolonies:stonemason_ingredient = true
+      minecraft:item/trophymanager:trophy_base = true
+      minecraft:item/minecolonies:blacksmith_product_excluded = true
+      minecraft:item/minecraft:slabs = true
+      minecraft:item/minecraft:wooden_slabs = true
+    }
+    name = minecraft:spruce_slab
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Spruce Slab]
+  }
+  available = 93
+  delivering = 0
+  status = NOT_NEEDED
+  needs = 39
+  displayName = Spruce Slab
+}
+21 = {
+  item = {
+    tags = {
+      minecraft:item/minecolonies:stonemason_ingredient = true
+      minecraft:item/minecolonies:sawmill_product = true
+      minecraft:item/minecolonies:blacksmith_product_excluded = true
+      minecraft:item/minecraft:wooden_stairs = true
+      minecraft:item/minecolonies:stonemason_product = true
+      minecraft:item/minecraft:stairs = true
+      minecraft:item/minecolonies:stonemason_product_excluded = true
+      minecraft:item/minecolonies:stonesmeltery_ingredient = true
+    }
+    name = minecraft:spruce_stairs
+    maxStackSize = 64
+    prototype = {
+      minecraft:rarity = common
+      minecraft:attribute_modifiers = {
+        modifiers = {
+        }
+      }
+      minecraft:max_stack_size = 64
+      minecraft:enchantments = {
+        levels = {
+        }
+      }
+      minecraft:repair_cost = 0
+      minecraft:lore = {
+      }
+    }
+    count = 1
+    components = {
+    }
+    displayName = [Spruce Stairs]
+  }
+  available = 212
+  delivering = 0
+  status = NOT_NEEDED
+  needs = 36
+  displayName = Spruce Stairs
+}
+
+=== GET REQUESTS (1o ITEM) ===
+Sucesso: false
