@@ -1,4 +1,4 @@
--- v3
+-- v4
 -- 1. Busca os perifericos
 local monitor = peripheral.find("monitor")
 local colony = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
@@ -54,7 +54,10 @@ end
 
 -- Helper para verificar clique dentro de uma area
 local function clicouEm(tx, ty, area)
-  return area.x1 and tx >= area.x1 and tx <= area.x2 and ty >= area.y1 and ty <= area.y2
+  if not area or not area.y1 then return false end
+  local xOk = (not area.x1) or (tx >= area.x1 and tx <= area.x2)
+  local yOk = (ty >= area.y1 and ty <= area.y2)
+  return xOk and yOk
 end
 
 -- Conta quantas obras existem em cada categoria
@@ -150,9 +153,10 @@ local function desenharTelaAbas()
         local nivel = tostring(obra.targetLevel or obra.level or "?")
         local cardLarg = w - 2
 
+        -- Area clicavel cobrindo toda a largura da linha do card (evita erro de borda)
         table.insert(cardsClicaveis, {
-          x1 = 2,
-          x2 = 2 + cardLarg - 1,
+          x1 = 1,
+          x2 = w,
           y1 = y,
           y2 = y + 1,
           obra = obra
@@ -321,18 +325,22 @@ while true do
   local event, p1, p2, p3 = os.pullEvent()
 
   if event == "monitor_touch" then
-    local tx, ty = p2, p3
+    local tx, ty = tonumber(p2), tonumber(p3)
 
     if telaAtual == "ABAS" then
-      if clicouEm(tx, ty, areaAbaBuild) and abaAtual ~= "BUILD" then
-        abaAtual = "BUILD"
-        renderizar()
-      elseif clicouEm(tx, ty, areaAbaUpgrade) and abaAtual ~= "UPGRADE" then
-        abaAtual = "UPGRADE"
-        renderizar()
+      if clicouEm(tx, ty, areaAbaBuild) then
+        if abaAtual ~= "BUILD" then
+          abaAtual = "BUILD"
+          renderizar()
+        end
+      elseif clicouEm(tx, ty, areaAbaUpgrade) then
+        if abaAtual ~= "UPGRADE" then
+          abaAtual = "UPGRADE"
+          renderizar()
+        end
       else
         for _, card in ipairs(cardsClicaveis) do
-          if clicouEm(tx, ty, card) then
+          if ty >= card.y1 and ty <= card.y2 then
             obraSelecionada = card.obra
             telaAtual = "DETALHE"
             renderizar()
@@ -340,6 +348,7 @@ while true do
           end
         end
       end
+
     elseif telaAtual == "DETALHE" then
       if clicouEm(tx, ty, areaVoltar) then
         obraSelecionada = nil
