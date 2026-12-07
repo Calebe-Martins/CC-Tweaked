@@ -1,83 +1,99 @@
-local bridge = peripheral.find("me_bridge") or peripheral.find("meBridge")
+-- 1. Busca os periféricos (suporta nomes do MC 1.21.1 e versões anteriores)
+local monitor = peripheral.find("monitor")
+local colony = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
+local me = peripheral.find("me_bridge") or peripheral.find("meBridge")
 
-if not bridge then
-    print("Erro: ME Bridge nao encontrado!")
+-- 2. Valida cada periférico antes de iniciar o programa
+-- Mapeamento de periféricos: [variável] = "Nome amigável para o erro"
+local perifericos = {
+  { obj = monitor, nome = "Monitor" },
+  { obj = colony,  nome = "Colony Integrator" },
+  { obj = me,      nome = "ME Bridge" }
+}
+
+-- Validação individual automática
+for _, item in ipairs(perifericos) do
+  if not item.obj then
+    print("Erro: " .. item.nome .. " nao encontrado!")
     return
+  end
 end
 
-local f = fs.open("saida_me.txt", "w")
-local nomePeriferico = peripheral.getName(bridge)
+-- 3. Configuração do Monitor 5x5
+monitor.setTextScale(1) -- Pode usar 0.5 se quiser mais linhas/colunas na tela
+local w, h = monitor.getSize()
 
--- Sua funcao recursiva com trava de profundidade para nao travar em tabelas gigantes
-local function inspecionar(tbl, indent, maxProfundidade, nivelAtual)
-    indent = indent or ""
-    maxProfundidade = maxProfundidade or 4
-    nivelAtual = nivelAtual or 1
-
-    if type(tbl) ~= "table" then
-        f.writeLine(indent .. tostring(tbl))
-        return
-    end
-
-    if nivelAtual > maxProfundidade then
-        f.writeLine(indent .. "... [limite de profundidade]")
-        return
-    end
-
-    local contador = 0
-    for k, v in pairs(tbl) do
-        contador = contador + 1
-        -- Limita a 5 elementos por lista para o arquivo nao ficar com 50MB se seu ME tiver milhares de itens
-        if type(k) == "number" and contador > 5 then
-            f.writeLine(indent .. "... [e mais " .. tostring(#tbl - 5) .. " itens ocultos]")
-            break
-        end
-
-        if type(v) == "table" then
-            f.writeLine(indent .. tostring(k) .. " = {")
-            inspecionar(v, indent .. "  ", maxProfundidade, nivelAtual + 1)
-            f.writeLine(indent .. "}")
-        else
-            f.writeLine(indent .. tostring(k) .. " = " .. tostring(v) .. " (" .. type(v) .. ")")
-        end
-    end
+-- Função auxiliar para escrever com cor e posição exata
+local function escrever(x, y, texto, corTexto, corFundo)
+  monitor.setCursorPos(x, y)
+  if corTexto then monitor.setTextColor(corTexto) end
+  if corFundo then monitor.setBackgroundColor(corFundo) end
+  monitor.write(texto)
+  monitor.setBackgroundColor(colors.black)
+  monitor.setTextColor(colors.white)
 end
 
--- 1. Lista todas as funcoes brutas disponiveis
-local funcoes = peripheral.getMethods(nomePeriferico)
-table.sort(funcoes)
+-- Desenha o cabeçalho com o estilo de "Abas" no topo
+local function desenharAba(totalPedidos)
+  monitor.setBackgroundColor(colors.black)
+  monitor.clear()
 
-f.writeLine("=== PERIFERICO: " .. nomePeriferico .. " ===")
-f.writeLine("Total de metodos: " .. #funcoes)
-for _, fn in ipairs(funcoes) do
-    f.writeLine(" - " .. fn .. "()")
+  -- Barra superior da aba ativa
+  escrever(1, 1, string.rep(" ", w), colors.white, colors.gray)
+  escrever(2, 1, "[ REQUESTS (" .. totalPedidos .. ") ]", colors.black, colors.cyan)
+
+  -- Cabeçalho da tabela
+  escrever(2, 3, "QTD", colors.yellow)
+  escrever(8, 3, "ITEM SOLICITADO", colors.yellow)
+  escrever(math.floor(w * 0.65), 3, "DESTINO", colors.yellow)
+  escrever(1, 4, string.rep("-", w), colors.gray)
 end
 
--- 2. Testa automaticamente todas as funcoes de leitura sem argumentos
-f.writeLine("\n==========================================")
-f.writeLine("=== DUMP DE RETORNO DAS FUNCOES DE LEITURA ===")
-f.writeLine("==========================================")
+-- 4. Busca e exibe as requests
+local function atualizarRequests()
+  local ok, requests = pcall(colony.getRequests)
 
-for _, fn in ipairs(funcoes) do
-    -- Filtra apenas funcoes de consulta segura (evita disparar crafts ou exportacoes acidentais)
-    if fn:match("^get") or fn:match("^list") or fn:match("^is") then
-        f.writeLine("\n>>> " .. fn .. "()")
-        local ok, res = pcall(bridge[fn])
-        f.writeLine("Sucesso: " .. tostring(ok))
-        
-        if ok then
-            if type(res) == "table" then
-                f.writeLine("Tipo: table | Tamanho (#): " .. tostring(#res))
-                inspecionar(res, "  ")
-            else
-                f.writeLine("Retorno: " .. tostring(res) .. " (" .. type(res) .. ")")
-            end
-        else
-            -- Se der erro, geralmente a propria mensagem do Advanced Peripherals diz quais argumentos faltaram!
-            f.writeLine("Erro/Assinatura: " .. tostring(res))
-        end
+  if not ok or type(requests) ~= "table" then
+    desenharAba(0)
+    escrever(2, 6, "Erro ao ler requests da colonia.", colors.red)
+    return
+  end
+
+  desenharAba(#requests)
+
+  if #requests == 0 then
+    escrever(2, 6, "Nenhum pedido pendente no momento!", colors.lime)
+    return
+  end
+
+  local linha = 5
+  for _, req in ipairs(requests) do
+    -- Para de desenhar se chegar no limite inferior do monitor
+    if linha > h - 1 then
+      escrever(2, h, "... e mais " .. (#requests - (linha - 5)) .. " pedidos ocultos", colors.lightGray)
+      break
     end
+
+    local qtd = tostring(req.count or 0) .. "x"
+    local item = tostring(req.name or "Desconhecido")
+    local destino = tostring(req.target or "-")
+
+    -- Corta textos muito longos para não invadir a próxima coluna
+    local maxItemLen = math.floor(w * 0.65) - 9
+    if #item > maxItemLen then
+      item = item:sub(1, maxItemLen - 2) .. ".."
+    end
+
+    escrever(2, linha, qtd, colors.lime)
+    escrever(8, linha, item, colors.white)
+    escrever(math.floor(w * 0.65), linha, destino, colors.lightBlue)
+
+    linha = linha + 1
+  end
 end
 
-f.close()
-print("Diagnostico finalizado! Abra o 'saida_me.txt' para ver os dados e assinaturas.")
+-- Loop principal de atualização
+while true do
+  atualizarRequests()
+  sleep(5)
+end
