@@ -1,0 +1,84 @@
+-- Diagnostico isolado de leitura e exportacao (Colony Integrator -> ME Bridge)
+local ci = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
+local me = peripheral.find("me_bridge") or peripheral.find("meBridge")
+
+if not ci or not me then
+  print("Erro: Colony Integrator ou ME Bridge nao encontrado!")
+  return
+end
+
+local f = fs.open("teste_export_escada.txt", "w")
+
+local function escreverTabela(titulo, obj)
+  f.writeLine("========================================")
+  f.writeLine(titulo)
+  f.writeLine("========================================")
+  if type(obj) == "table" then
+    f.writeLine(textutils.serialise(obj))
+  else
+    f.writeLine(tostring(obj))
+  end
+  f.writeLine("")
+end
+
+-- 1. Lista os periféricos conectados na rede para confirmar nomes e lados
+escreverTabela("1. PERIFERICOS CONECTADOS", peripheral.getNames())
+
+-- 2. Busca o primeiro item faltando nas obras ativas (ex: escada)
+local okOrdens, ordens = pcall(ci.getWorkOrders)
+local itemAlvo = nil
+
+if okOrdens and type(ordens) == "table" then
+  for _, obra in ipairs(ordens) do
+    local okRes, recursos = pcall(ci.getWorkOrderResources, obra.id)
+    if okRes and type(recursos) == "table" then
+      for _, r in ipairs(recursos) do
+        local nec = r.needs or 0
+        local disp = r.available or 0
+        local entr = r.delivering or 0
+        if (nec - (disp + entr)) > 0 or r.status == "DONT_HAVE" or r.status == "NEED_MORE" then
+          itemAlvo = r
+          escreverTabela("2. OBJETO CRU DO COLONY INTEGRATOR (Obra: " .. tostring(obra.displayName) .. ")", r)
+          break
+        end
+      end
+    end
+    if itemAlvo then break end
+  end
+end
+
+if not itemAlvo then
+  f.writeLine("Nenhum item faltando encontrado nas obras ativas.")
+  f.close()
+  print("Arquivo teste_export_escada.txt gerado (sem itens faltando).")
+  return
+end
+
+-- 3. Extrai o ID e consulta o que o ME Bridge tem guardado exatamente
+local itemId = (type(itemAlvo.item) == "table" and (itemAlvo.item.name or itemAlvo.item.id)) or itemAlvo.name
+local itemNbt = (type(itemAlvo.item) == "table" and itemAlvo.item.nbt) or itemAlvo.nbt
+
+local okGet1, resGet1 = pcall(me.getItem, { name = itemId })
+escreverTabela("3A. ME.GETITEM APENAS COM NAME (" .. tostring(itemId) .. ")", { ok = okGet1, retorno = resGet1 })
+
+if itemNbt and itemNbt ~= "" then
+  local okGet2, resGet2 = pcall(me.getItem, { name = itemId, nbt = itemNbt })
+  escreverTabela("3B. ME.GETITEM COM NAME + NBT", { ok = okGet2, retorno = resGet2 })
+end
+
+-- 4. Testa exportar 1 unidade para cima ("up") e registra o retorno bruto (inclusive erro se houver)
+local filtroExport = { name = itemId, count = 1 }
+if itemNbt and itemNbt ~= "" then
+  filtroExport.nbt = itemNbt
+end
+
+local okExp, retExp, errExp = pcall(me.exportItem, filtroExport, "up")
+escreverTabela("4. TESTE ME.EXPORTITEM PARA 'up'", {
+  filtroEnviado = filtroExport,
+  pcallOk = okExp,
+  retorno1 = retExp,
+  retorno2 = errExp
+})
+
+f.close()
+print("Diagnostico concluido! Abra o arquivo 'teste_export_escada.txt'.")
