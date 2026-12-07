@@ -1,3 +1,4 @@
+--v2
 -- 1. Busca os periféricos
 local monitor = peripheral.find("monitor")
 local colony = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
