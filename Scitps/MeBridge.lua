@@ -19,6 +19,7 @@ for _, item in ipairs(perifericos) do
 end
 
 -- 3. Configuracao do Monitor 5x5
+monitor.clear()
 monitor.setTextScale(1)
 local w, h = monitor.getSize()
 
