@@ -1,4 +1,4 @@
--- v13
+-- v13.0
 -- Painel MineColonies + AE2 (ATM10 - MC 1.21.1)
 -- Perifericos: monitor, colony_integrator, me_bridge
 
