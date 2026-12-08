@@ -1,4 +1,4 @@
--- v13
+-- v13.1
 
 -- 1. Busca os perifericos
 local monitor = peripheral.find("monitor")
@@ -19,8 +19,8 @@ for _, item in ipairs(perifericos) do
   end
 end
 
--- Lado onde o bau/postbox esta encostado no ME Bridge ("up", "down", "north", "south", "east", "west")
-local LADO_BAU = "up"
+-- Lado onde o bau/postbox esta encostado no ME Bridge ("top", "down", "north", "south", "east", "west")
+local LADO_BAU = "top"
 
 -- 3. Configuracao do Monitor 5x5
 monitor.setTextScale(1)
