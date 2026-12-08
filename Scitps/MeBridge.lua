@@ -1,5 +1,4 @@
--- v13.1
-
+-- v14.0
 -- 1. Busca os perifericos
 local monitor = peripheral.find("monitor")
 local colony = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
@@ -19,7 +18,7 @@ for _, item in ipairs(perifericos) do
   end
 end
 
--- Lado onde o bau/postbox esta encostado no ME Bridge ("top", "down", "north", "south", "east", "west")
+-- Lado onde o bau/postbox esta encostado no ME Bridge ("top", "bottom", "front", "back", "left", "right" ou "up", "down", "north", "south", "east", "west")
 local LADO_BAU = "top"
 
 -- 3. Configuracao do Monitor 5x5
@@ -38,6 +37,7 @@ local areaAbaBuild = {}
 local areaAbaUpgrade = {}
 local areaVoltar = {}
 local areaEnviarTudo = {}
+local areaCraftarTudo = {}
 local cardsClicaveis = {}
 local botoesAcaoItem = {}
 
@@ -99,8 +99,8 @@ local function desenharFooter(texto)
   escrever(2, h, texto, colors.lightGray, colors.gray)
 end
 
--- Extrai ID do item do Colony Integrator (ignora hash NBT do MineColonies)
-local function extrairIdItem(r)
+-- Extrai ID limpo do item do Colony Integrator (ignora hash NBT do MineColonies)
+local function extrairDadosItem(r)
   local itemId = nil
 
   if type(r.item) == "table" then
@@ -118,44 +118,42 @@ local function extrairIdItem(r)
   return itemId
 end
 
--- Consulta o estoque e status no AE2 sem o NBT do MineColonies
+-- Consulta o estoque e status no AE2 sem enviar NBT sujo
 local function checarItemAE2(itemId, qtdFalta)
   if not itemId then
-    return "SEM_ID", 0, nil
+    return "SEM_ID", 0, false, nil
   end
 
   local filtro = { name = itemId }
   local ok, info = pcall(me.getItem, filtro)
 
   local qtdAE = 0
-  local craftavelAE = false
+  local craftavel = false
 
   if ok and type(info) == "table" then
     qtdAE = info.count or info.amount or 0
-    if info.isCraftable then
-      craftavelAE = true
-    end
+    craftavel = info.isCraftable or false
   end
 
-  if not craftavelAE then
+  if not craftavel then
     local okCraft, resCraft = pcall(me.isCraftable, filtro)
     if okCraft and resCraft then
-      craftavelAE = true
+      craftavel = true
     end
   end
 
   if qtdAE >= qtdFalta then
-    return "OK", qtdAE, filtro
+    return "OK", qtdAE, craftavel, filtro
   elseif qtdAE > 0 then
-    return "PARCIAL", qtdAE, filtro
-  elseif craftavelAE then
-    return "CRAFT", 0, filtro
+    return "PARCIAL", qtdAE, craftavel, filtro
+  elseif craftavel then
+    return "CRAFT", 0, true, filtro
   end
 
-  return "S/PAT", 0, filtro
+  return "S/PAT", 0, false, filtro
 end
 
--- Exporta um unico item para o bau encostado no ME Bridge
+-- Exporta um unico item para o bau encostado no ME Bridge usando LADO_BAU ("top")
 local function exportarItemUnico(item)
   if not item or not item.filtroAE or item.qtdAE <= 0 then
     return false, "Sem estoque no AE2."
@@ -165,6 +163,7 @@ local function exportarItemUnico(item)
   local payload = { name = item.filtroAE.name, count = qtdEnviar }
 
   local ok, res = pcall(me.exportItem, LADO_BAU, payload)
+
   if not ok then
     return false, tostring(res)
   end
@@ -175,27 +174,6 @@ local function exportarItemUnico(item)
   end
 
   return false, "0 enviados (bau cheio ou lado errado?)"
-end
-
--- Solicita autocrafting de um item no AE2
-local function craftarItemUnico(item)
-  if not item or not item.filtroAE then
-    return false, "Item invalido para craft."
-  end
-
-  local qtdCraft = math.max(item.count - item.qtdAE, 1)
-  local payload = { name = item.filtroAE.name, count = qtdCraft }
-
-  local ok, res = pcall(me.craftItem, payload)
-  if not ok then
-    return false, tostring(res)
-  end
-
-  if res == false then
-    return false, "Falta CPU ou ingredientes p/ craft!"
-  end
-
-  return true, string.format("Craft iniciado: %dx %s!", qtdCraft, item.name)
 end
 
 -- Exporta todos os itens disponiveis da obra atual
@@ -228,6 +206,57 @@ local function exportarTodosItens(listaItens)
   return false, "Nenhum item disponivel no AE2."
 end
 
+-- Solicita autocrafting de um unico item no AE2
+local function craftarItemUnico(item)
+  if not item or not item.filtroAE or not item.craftavel then
+    return false, "Item sem pattern no AE2."
+  end
+
+  local qtdCraftar = math.max(item.count - item.qtdAE, 1)
+  local payload = { name = item.filtroAE.name, count = qtdCraftar }
+
+  local ok, res = pcall(me.craftItem, payload)
+  if not ok then
+    return false, tostring(res)
+  end
+
+  if res == false then
+    return false, "Faltam ingredientes/CPU p/ craft!"
+  end
+
+  return true, string.format("Craft iniciado: %dx %s!", qtdCraftar, item.name)
+end
+
+-- Solicita autocrafting de todos os itens faltantes com pattern
+local function craftarTodosItens(listaItens)
+  local pedidos = 0
+  local falhas = 0
+
+  for _, item in ipairs(listaItens) do
+    local faltaNoAE = item.count - item.qtdAE
+    if faltaNoAE > 0 and item.craftavel and item.filtroAE then
+      local payload = { name = item.filtroAE.name, count = faltaNoAE }
+      local ok, res = pcall(me.craftItem, payload)
+      if ok and res ~= false then
+        pedidos = pedidos + 1
+      else
+        falhas = falhas + 1
+      end
+    end
+  end
+
+  if pedidos > 0 then
+    if falhas > 0 then
+      return true, string.format("Craftando %d itens (%d sem insumo).", pedidos, falhas)
+    end
+    return true, string.format("Craft solicitado p/ %d itens!", pedidos)
+  elseif falhas > 0 then
+    return false, "Faltam insumos ou CPU Livre no AE2."
+  end
+
+  return false, "Nenhum item faltante tem pattern."
+end
+
 -- Busca apenas itens que ainda NAO estao cobertos pela Warehouse/Carteiro
 local function obterItensFaltandoObra(obraId)
   local okRes, recursos = pcall(colony.getWorkOrderResources, obraId)
@@ -246,14 +275,15 @@ local function obterItensFaltandoObra(obraId)
 
       if not jaCoberto and (falta > 0 or st == "DONT_HAVE" or st == "NEED_MORE") then
         local qtdReal = math.max(falta, 1)
-        local itemId = extrairIdItem(r)
-        local statusAE, qtdAE, filtroAE = checarItemAE2(itemId, qtdReal)
+        local itemId = extrairDadosItem(r)
+        local statusAE, qtdAE, craftavel, filtroAE = checarItemAE2(itemId, qtdReal)
 
         table.insert(faltando, {
           count = qtdReal,
           name = tostring(r.displayName or itemId or "Item"),
           statusAE = statusAE,
           qtdAE = qtdAE,
+          craftavel = craftavel,
           filtroAE = filtroAE
         })
       end
@@ -415,6 +445,7 @@ local function desenharTelaDetalhe(limpar)
   desenharHeaderDetalhe(nomeObra .. " (Nv." .. nivelObra .. ")")
 
   areaEnviarTudo = {}
+  areaCraftarTudo = {}
   botoesAcaoItem = {}
 
   -- CASO 1: Obra SEM Builder atribuido
@@ -440,19 +471,43 @@ local function desenharTelaDetalhe(limpar)
   -- CASO 2: Obra COM Builder trabalhando
   local faltando = obterItensFaltandoObra(obraSelecionada.id)
 
-  local txtBtn = " ENVIAR TUDO "
-  local btnLarg = #txtBtn
-  local btnX = w - btnLarg
+  local txtBtnEnv = " ENVIAR TUDO "
+  local btnEnvLarg = #txtBtnEnv
+  local btnEnvX = w - btnEnvLarg
 
+  local txtBtnCraft = " CRAFT TUDO "
+  local btnCraftLarg = #txtBtnCraft
+  local btnCraftX = btnEnvX - btnCraftLarg - 1
+
+  -- Limpa area superior (linhas 4 a 6)
   preencherCaixa(1, 4, w, 3, colors.black)
 
-  if #faltando > 0 then
-    areaEnviarTudo = { x1 = btnX, x2 = w - 1, y1 = 4, y2 = 6 }
-    preencherCaixa(btnX, 4, btnLarg, 3, colors.green)
-    escrever(btnX, 5, txtBtn, colors.white, colors.green)
+  local temCraftavel = false
+  for _, it in ipairs(faltando) do
+    if (it.count - it.qtdAE) > 0 and it.craftavel then
+      temCraftavel = true
+      break
+    end
   end
 
-  local maxMsgLarg = (#faltando > 0) and (btnX - 3) or (w - 2)
+  local limiteTextoX = w - 2
+
+  if #faltando > 0 then
+    areaEnviarTudo = { x1 = btnEnvX, x2 = w - 1, y1 = 4, y2 = 6 }
+    preencherCaixa(btnEnvX, 4, btnEnvLarg, 3, colors.green)
+    escrever(btnEnvX, 5, txtBtnEnv, colors.white, colors.green)
+    limiteTextoX = btnEnvX - 3
+
+    if temCraftavel and btnCraftX > 18 then
+      areaCraftarTudo = { x1 = btnCraftX, x2 = btnCraftX + btnCraftLarg - 1, y1 = 4, y2 = 6 }
+      preencherCaixa(btnCraftX, 4, btnCraftLarg, 3, colors.cyan)
+      escrever(btnCraftX, 5, txtBtnCraft, colors.black, colors.cyan)
+      limiteTextoX = btnCraftX - 3
+    end
+  end
+
+  -- Area de texto a esquerda dos botoes
+  local maxMsgLarg = math.max(limiteTextoX, 10)
   local faseTraduzida = traduzirEstagio(obraSelecionada.stage)
   escrever(2, 4, "Builder: " .. faseTraduzida, colors.lime, colors.black)
 
@@ -531,7 +586,7 @@ local function desenharTelaDetalhe(limpar)
         tipo = "ENVIAR",
         item = req
       })
-    elseif req.statusAE == "CRAFT" then
+    elseif req.craftavel then
       local txtAcao = "CRAFT "
       escrever(colAcao, linha, txtAcao, colors.black, colors.cyan)
       table.insert(botoesAcaoItem, {
@@ -554,7 +609,7 @@ local function desenharTelaDetalhe(limpar)
   end
 
   if linha <= h - 1 then
-    desenharFooter("Toque em ENVIAR, CRAFT ou ENVIAR TUDO")
+    desenharFooter("Toque em ENVIAR, CRAFT ou TUDO")
   end
 end
 
@@ -609,18 +664,24 @@ while true do
         mensagemAcao = msg
         corMensagemAcao = okEnv and colors.lime or colors.red
         renderizar(false)
+      elseif clicouEm(tx, ty, areaCraftarTudo) then
+        local faltandoAtual = obterItensFaltandoObra(obraSelecionada.id)
+        local okCraft, msg = craftarTodosItens(faltandoAtual)
+        mensagemAcao = msg
+        corMensagemAcao = okCraft and colors.cyan or colors.red
+        renderizar(false)
       else
         for _, btn in ipairs(botoesAcaoItem) do
           if clicouEm(tx, ty, btn) then
-            local okAcao, msg
             if btn.tipo == "ENVIAR" then
-              okAcao, msg = exportarItemUnico(btn.item)
-              corMensagemAcao = okAcao and colors.lime or colors.red
-            else
-              okAcao, msg = craftarItemUnico(btn.item)
-              corMensagemAcao = okAcao and colors.cyan or colors.red
+              local okEnv, msg = exportarItemUnico(btn.item)
+              mensagemAcao = msg
+              corMensagemAcao = okEnv and colors.lime or colors.red
+            elseif btn.tipo == "CRAFT" then
+              local okCraft, msg = craftarItemUnico(btn.item)
+              mensagemAcao = msg
+              corMensagemAcao = okCraft and colors.cyan or colors.red
             end
-            mensagemAcao = msg
             renderizar(false)
             break
           end
