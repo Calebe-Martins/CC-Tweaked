@@ -1,4 +1,4 @@
--- v15
+-- v15.0 - visual redesenhado (tema de cores centralizado, cards com faixa de destaque, zebra striping)
 -- 1. Busca os perifericos
 local monitor = peripheral.find("monitor")
 local colony = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
@@ -22,7 +22,55 @@ end
 -- O "@" na frente eh obrigatorio (API trata string sem @ como nome de periferico na rede CC)
 local LADO_BAU = "@top"
 
--- 3. Configuracao do Monitor 5x5
+-- ============================================================
+-- TEMA DE CORES (altere aqui pra customizar a paleta inteira)
+-- ============================================================
+local TEMA = {
+  bg          = colors.black,
+  header      = colors.blue,
+  headerFaixa = colors.lightBlue,
+  headerTxt   = colors.white,
+
+  tabInativa     = colors.gray,
+  tabInativaTxt  = colors.lightGray,
+  tabBuild       = colors.green,
+  tabBuildTxt    = colors.white,
+  tabUpgrade     = colors.cyan,
+  tabUpgradeTxt  = colors.black,
+
+  card       = colors.gray,
+  cardFaixaBuild   = colors.lime,
+  cardFaixaUpgrade = colors.cyan,
+  cardTitulo = colors.white,
+  cardSub    = colors.yellow,
+  cardSubEspera = colors.orange,
+  badgeTxt   = colors.white,
+
+  linhaZebraA = colors.black,
+  linhaZebraB = colors.gray,
+  colHeader   = colors.yellow,
+  divisor     = colors.gray,
+
+  btnEnviar     = colors.green,
+  btnEnviarTxt  = colors.white,
+  btnCraft      = colors.cyan,
+  btnCraftTxt   = colors.black,
+  btnVoltar     = colors.red,
+  btnVoltarTxt  = colors.white,
+
+  ok      = colors.lime,
+  parcial = colors.yellow,
+  craft   = colors.cyan,
+  semPat  = colors.red,
+
+  footerBg  = colors.gray,
+  footerTxt = colors.lightGray,
+
+  texto      = colors.white,
+  textoMuted = colors.lightGray,
+}
+
+-- 3. Configuracao do Monitor
 monitor.setTextScale(1)
 local w, h = monitor.getSize()
 
@@ -31,7 +79,7 @@ local telaAtual = "ABAS" -- "ABAS" ou "DETALHE"
 local abaAtual = "BUILD" -- "BUILD" ou "UPGRADE"
 local obraSelecionada = nil
 local mensagemAcao = nil
-local corMensagemAcao = colors.lime
+local corMensagemAcao = TEMA.ok
 
 -- Guarda as areas clicaveis
 local areaAbaBuild = {}
@@ -58,8 +106,14 @@ local function escrever(x, y, texto, corTexto, corFundo)
   if corTexto then monitor.setTextColor(corTexto) end
   if corFundo then monitor.setBackgroundColor(corFundo) end
   monitor.write(texto)
-  monitor.setBackgroundColor(colors.black)
-  monitor.setTextColor(colors.white)
+  monitor.setBackgroundColor(TEMA.bg)
+  monitor.setTextColor(TEMA.texto)
+end
+
+-- Helper para escrever texto centralizado numa largura
+local function escreverCentralizado(x, y, larg, texto, corTexto, corFundo)
+  local offset = math.max(math.floor((larg - #texto) / 2), 0)
+  escrever(x + offset, y, texto, corTexto, corFundo)
 end
 
 -- Helper para verificar clique dentro de uma area
@@ -96,8 +150,9 @@ end
 
 -- Barra inferior padrao
 local function desenharFooter(texto)
-  preencherCaixa(1, h, w, 1, colors.gray)
-  escrever(2, h, texto, colors.lightGray, colors.gray)
+  preencherCaixa(1, h, w, 1, TEMA.footerBg)
+  preencherCaixa(1, h, 1, 1, TEMA.headerFaixa)
+  escrever(3, h, texto, TEMA.footerTxt, TEMA.footerBg)
 end
 
 -- Extrai ID limpo do item do Colony Integrator (ignora hash NBT do MineColonies)
@@ -296,10 +351,11 @@ end
 
 -- Cabecalho da Tela Principal (com Abas BUILD e UPGRADE)
 local function desenharHeaderAbas(qtdBuild, qtdUpgrade)
-  preencherCaixa(1, 1, w, 3, colors.blue)
+  preencherCaixa(1, 1, w, 3, TEMA.header)
+  preencherCaixa(1, 4, w, 1, TEMA.headerFaixa)
 
   local nomeColonia = (colony.getColonyName and colony.getColonyName()) or "PAINEL DA COLONIA"
-  escrever(2, 1, nomeColonia:upper(), colors.white, colors.blue)
+  escrever(2, 2, nomeColonia:upper(), TEMA.headerTxt, TEMA.header)
 
   local txtBuild = " BUILD (" .. qtdBuild .. ") "
   local txtUpgrade = " UPGRADE (" .. qtdUpgrade .. ") "
@@ -307,33 +363,36 @@ local function desenharHeaderAbas(qtdBuild, qtdUpgrade)
   local xBuild = 2
   local xUpgrade = xBuild + #txtBuild + 2
 
-  areaAbaBuild = { x1 = xBuild, x2 = xBuild + #txtBuild - 1, y1 = 2, y2 = 3 }
-  areaAbaUpgrade = { x1 = xUpgrade, x2 = xUpgrade + #txtUpgrade - 1, y1 = 2, y2 = 3 }
+  areaAbaBuild = { x1 = xBuild, x2 = xBuild + #txtBuild - 1, y1 = 5, y2 = 7 }
+  areaAbaUpgrade = { x1 = xUpgrade, x2 = xUpgrade + #txtUpgrade - 1, y1 = 5, y2 = 7 }
 
-  local corFundoBuild = (abaAtual == "BUILD") and colors.green or colors.gray
-  local corTextoBuild = (abaAtual == "BUILD") and colors.white or colors.lightGray
-  preencherCaixa(xBuild, 2, #txtBuild, 2, corFundoBuild)
-  escrever(xBuild, 3, txtBuild, corTextoBuild, corFundoBuild)
+  preencherCaixa(1, 5, w, 3, TEMA.bg)
 
-  local corFundoUpg = (abaAtual == "UPGRADE") and colors.cyan or colors.gray
-  local corTextoUpg = (abaAtual == "UPGRADE") and colors.black or colors.lightGray
-  preencherCaixa(xUpgrade, 2, #txtUpgrade, 2, corFundoUpg)
-  escrever(xUpgrade, 3, txtUpgrade, corTextoUpg, corFundoUpg)
+  local corFundoBuild = (abaAtual == "BUILD") and TEMA.tabBuild or TEMA.tabInativa
+  local corTextoBuild = (abaAtual == "BUILD") and TEMA.tabBuildTxt or TEMA.tabInativaTxt
+  preencherCaixa(xBuild, 5, #txtBuild, 3, corFundoBuild)
+  escreverCentralizado(xBuild, 6, #txtBuild, txtBuild:gsub("^%s+", ""):gsub("%s+$", ""), corTextoBuild, corFundoBuild)
+
+  local corFundoUpg = (abaAtual == "UPGRADE") and TEMA.tabUpgrade or TEMA.tabInativa
+  local corTextoUpg = (abaAtual == "UPGRADE") and TEMA.tabUpgradeTxt or TEMA.tabInativaTxt
+  preencherCaixa(xUpgrade, 5, #txtUpgrade, 3, corFundoUpg)
+  escreverCentralizado(xUpgrade, 6, #txtUpgrade, txtUpgrade:gsub("^%s+", ""):gsub("%s+$", ""), corTextoUpg, corFundoUpg)
 end
 
 -- Cabecalho da Tela de Detalhes (com botao VOLTAR)
 local function desenharHeaderDetalhe(titulo)
-  preencherCaixa(1, 1, w, 3, colors.blue)
+  preencherCaixa(1, 1, w, 3, TEMA.header)
+  preencherCaixa(1, 4, w, 1, TEMA.headerFaixa)
 
   local maxTit = w - 11
   if #titulo > maxTit then
     titulo = titulo:sub(1, maxTit - 2) .. ".."
   end
-  escrever(2, 2, titulo, colors.white, colors.blue)
+  escrever(2, 2, titulo, TEMA.headerTxt, TEMA.header)
 
   areaVoltar = { x1 = w - 8, x2 = w, y1 = 1, y2 = 3 }
-  preencherCaixa(w - 8, 1, 9, 3, colors.red)
-  escrever(w - 6, 2, "VOLTAR", colors.white, colors.red)
+  preencherCaixa(w - 8, 1, 9, 3, TEMA.btnVoltar)
+  escreverCentralizado(w - 8, 2, 9, "VOLTAR", TEMA.btnVoltarTxt, TEMA.btnVoltar)
 end
 
 -- TELA 1: Lista de obras nas abas BUILD / UPGRADE
@@ -346,14 +405,16 @@ local function desenharTelaAbas(limpar)
   local qtdBuild, qtdUpgrade = contarObras(ordens)
 
   if limpar then
-    monitor.setBackgroundColor(colors.black)
+    monitor.setBackgroundColor(TEMA.bg)
     monitor.clear()
   end
 
   desenharHeaderAbas(qtdBuild, qtdUpgrade)
   cardsClicaveis = {}
 
-  local y = 5
+  local corFaixa = (abaAtual == "BUILD") and TEMA.cardFaixaBuild or TEMA.cardFaixaUpgrade
+
+  local y = 9
   local encontrou = false
   local ocultas = 0
 
@@ -377,24 +438,26 @@ local function desenharTelaAbas(limpar)
           obra = obra
         })
 
-        preencherCaixa(2, y, cardLarg, 2, colors.gray)
+        -- Corpo do card
+        preencherCaixa(2, y, cardLarg, 2, TEMA.card)
+        -- Faixa de destaque a esquerda (indica BUILD/UPGRADE)
+        preencherCaixa(2, y, 1, 2, corFaixa)
 
         local badge = " NV " .. nivel .. " "
-        local corBadge = (abaAtual == "BUILD") and colors.green or colors.cyan
-        local corTxtBadge = (abaAtual == "BUILD") and colors.white or colors.black
-        escrever(2 + cardLarg - #badge, y, badge, corTxtBadge, corBadge)
+        preencherCaixa(2 + cardLarg - #badge, y, #badge, 1, corFaixa)
+        escrever(2 + cardLarg - #badge, y, badge, TEMA.badgeTxt, corFaixa)
 
-        local maxNome = cardLarg - #badge - 2
+        local maxNome = cardLarg - #badge - 3
         if #nome > maxNome then
           nome = nome:sub(1, maxNome - 2) .. ".."
         end
-        escrever(3, y, nome, colors.white, colors.gray)
+        escrever(4, y, nome, TEMA.cardTitulo, TEMA.card)
 
         if obra.isClaimed then
           local faseTraduzida = traduzirEstagio(obra.stage)
-          escrever(3, y + 1, "> " .. faseTraduzida .. " [Ver]", colors.yellow, colors.gray)
+          escrever(4, y + 1, "> " .. faseTraduzida, TEMA.cardSub, TEMA.card)
         else
-          escrever(3, y + 1, "> Aguardando builder [Ver]", colors.orange, colors.gray)
+          escrever(4, y + 1, "> Aguardando builder", TEMA.cardSubEspera, TEMA.card)
         end
 
         y = y + 3
@@ -403,16 +466,16 @@ local function desenharTelaAbas(limpar)
   end
 
   if y < h then
-    preencherCaixa(1, y, w, h - y, colors.black)
+    preencherCaixa(1, y, w, h - y, TEMA.bg)
   end
 
   if not encontrou then
     local msg = "Nenhuma obra de " .. abaAtual .. " na fila"
-    escrever(math.floor((w - #msg) / 2) + 1, math.floor(h / 2), msg, colors.gray, colors.black)
+    escreverCentralizado(1, math.floor(h / 2), w, msg, TEMA.textoMuted, TEMA.bg)
   end
 
   if ocultas > 0 then
-    desenharFooter("Toque na obra | +" .. ocultas .. " abaixo")
+    desenharFooter("Toque na obra  |  +" .. ocultas .. " abaixo")
   else
     desenharFooter("Toque em uma obra para abrir")
   end
@@ -437,7 +500,7 @@ local function desenharTelaDetalhe(limpar)
   end
 
   if limpar then
-    monitor.setBackgroundColor(colors.black)
+    monitor.setBackgroundColor(TEMA.bg)
     monitor.clear()
   end
 
@@ -451,19 +514,20 @@ local function desenharTelaDetalhe(limpar)
 
   -- CASO 1: Obra SEM Builder atribuido
   if not obraSelecionada.isClaimed then
-    preencherCaixa(1, 4, w, h - 4, colors.black)
+    preencherCaixa(1, 5, w, h - 5, TEMA.bg)
     local boxLarg = w - 4
     local boxY = math.floor(h / 2) - 2
-    preencherCaixa(3, boxY, boxLarg, 5, colors.gray)
+    preencherCaixa(3, boxY, boxLarg, 5, TEMA.card)
+    preencherCaixa(3, boxY, 1, 5, TEMA.cardSubEspera)
 
     local tituloAviso = "AGUARDANDO BUILDER"
-    escrever(math.floor((w - #tituloAviso) / 2) + 1, boxY + 1, tituloAviso, colors.orange, colors.gray)
+    escreverCentralizado(3, boxY + 1, boxLarg, tituloAviso, TEMA.cardSubEspera, TEMA.card)
 
     local msg1 = "Nenhum builder esta trabalhando nesta obra."
     if #msg1 > boxLarg - 2 then
       msg1 = "Nenhum builder atribuido!"
     end
-    escrever(math.floor((w - #msg1) / 2) + 1, boxY + 3, msg1, colors.white, colors.gray)
+    escreverCentralizado(3, boxY + 3, boxLarg, msg1, TEMA.texto, TEMA.card)
 
     desenharFooter("Toque em VOLTAR para retornar")
     return
@@ -472,16 +536,16 @@ local function desenharTelaDetalhe(limpar)
   -- CASO 2: Obra COM Builder trabalhando
   local faltando = obterItensFaltandoObra(obraSelecionada.id)
 
-  local txtBtnEnv = " ENVIAR TUDO "
-  local btnEnvLarg = #txtBtnEnv
-  local btnEnvX = w - btnEnvLarg
+  -- Limpa area superior (status + botoes) - cobre ate a linha de baixo do botao (btnY+2 = 10)
+  preencherCaixa(1, 5, w, 6, TEMA.bg)
 
-  local txtBtnCraft = " CRAFT TUDO "
-  local btnCraftLarg = #txtBtnCraft
-  local btnCraftX = btnEnvX - btnCraftLarg - 1
+  local faseTraduzida = traduzirEstagio(obraSelecionada.stage)
+  escrever(2, 5, "Builder: " .. faseTraduzida, TEMA.ok, TEMA.bg)
 
-  -- Limpa area superior (linhas 4 a 6)
-  preencherCaixa(1, 4, w, 3, colors.black)
+  if mensagemAcao then
+    local msg = mensagemAcao:sub(1, w - 2)
+    escrever(2, 6, msg, corMensagemAcao, TEMA.bg)
+  end
 
   local temCraftavel = false
   for _, it in ipairs(faltando) do
@@ -491,63 +555,62 @@ local function desenharTelaDetalhe(limpar)
     end
   end
 
-  local limiteTextoX = w - 2
-
+  -- Botoes "TUDO" centralizados, lado a lado, com espaco do cabecalho e da tabela
   if #faltando > 0 then
-    areaEnviarTudo = { x1 = btnEnvX, x2 = w - 1, y1 = 4, y2 = 6 }
-    preencherCaixa(btnEnvX, 4, btnEnvLarg, 3, colors.green)
-    escrever(btnEnvX, 5, txtBtnEnv, colors.white, colors.green)
-    limiteTextoX = btnEnvX - 3
+    local txtBtnEnv = "ENVIAR TUDO"
+    local txtBtnCraft = "CRAFT TUDO"
+    local GAP = 2
+    local PAD = 3
 
-    if temCraftavel and btnCraftX > 18 then
-      areaCraftarTudo = { x1 = btnCraftX, x2 = btnCraftX + btnCraftLarg - 1, y1 = 4, y2 = 6 }
-      preencherCaixa(btnCraftX, 4, btnCraftLarg, 3, colors.cyan)
-      escrever(btnCraftX, 5, txtBtnCraft, colors.black, colors.cyan)
-      limiteTextoX = btnCraftX - 3
+    local btnEnvLarg = #txtBtnEnv + PAD * 2
+    local btnCraftLarg = temCraftavel and (#txtBtnCraft + PAD * 2) or 0
+    local totalLarg = btnEnvLarg + (temCraftavel and (btnCraftLarg + GAP) or 0)
+
+    local xInicio = math.max(math.floor((w - totalLarg) / 2) + 1, 2)
+    local btnY = 8
+
+    areaEnviarTudo = { x1 = xInicio, x2 = xInicio + btnEnvLarg - 1, y1 = btnY, y2 = btnY + 2 }
+    preencherCaixa(xInicio, btnY, btnEnvLarg, 3, TEMA.btnEnviar)
+    escreverCentralizado(xInicio, btnY + 1, btnEnvLarg, txtBtnEnv, TEMA.btnEnviarTxt, TEMA.btnEnviar)
+
+    if temCraftavel then
+      local xCraft = xInicio + btnEnvLarg + GAP
+      areaCraftarTudo = { x1 = xCraft, x2 = xCraft + btnCraftLarg - 1, y1 = btnY, y2 = btnY + 2 }
+      preencherCaixa(xCraft, btnY, btnCraftLarg, 3, TEMA.btnCraft)
+      escreverCentralizado(xCraft, btnY + 1, btnCraftLarg, txtBtnCraft, TEMA.btnCraftTxt, TEMA.btnCraft)
     end
   end
 
-  -- Area de texto a esquerda dos botoes
-  local maxMsgLarg = math.max(limiteTextoX, 10)
-  local faseTraduzida = traduzirEstagio(obraSelecionada.stage)
-  escrever(2, 4, "Builder: " .. faseTraduzida, colors.lime, colors.black)
-
-  if mensagemAcao then
-    local msg1 = mensagemAcao:sub(1, maxMsgLarg)
-    local msg2 = (#mensagemAcao > maxMsgLarg) and mensagemAcao:sub(maxMsgLarg + 1, maxMsgLarg * 2) or ""
-    escrever(2, 5, msg1, corMensagemAcao, colors.black)
-    if msg2 ~= "" then
-      escrever(2, 6, msg2, corMensagemAcao, colors.black)
-    end
-  end
-
-  -- Cabecalho da tabela na linha 7 e separador na linha 8
+  -- Cabecalho da tabela e separador (com respiro abaixo dos botoes)
   local colAE = w - 14
   local colAcao = w - 6
 
-  preencherCaixa(1, 7, w, 1, colors.black)
-  escrever(2, 7, "QTD", colors.yellow)
-  escrever(8, 7, "ITEM SOLICITADO", colors.yellow)
-  escrever(colAE, 7, "AE2", colors.yellow)
-  escrever(colAcao, 7, "ACAO", colors.yellow)
-  escrever(1, 8, string.rep("-", w), colors.gray)
+  preencherCaixa(1, 12, w, 1, TEMA.bg)
+  escrever(2, 12, "QTD", TEMA.colHeader, TEMA.bg)
+  escrever(8, 12, "ITEM SOLICITADO", TEMA.colHeader, TEMA.bg)
+  escrever(colAE, 12, "AE2", TEMA.colHeader, TEMA.bg)
+  escrever(colAcao, 12, "ACAO", TEMA.colHeader, TEMA.bg)
+  preencherCaixa(1, 13, w, 1, TEMA.divisor)
 
   if #faltando == 0 then
-    preencherCaixa(1, 9, w, h - 9, colors.black)
-    escrever(2, 10, "Nenhum material pendente no momento!", colors.lime)
+    preencherCaixa(1, 14, w, h - 14, TEMA.bg)
+    escrever(2, 15, "Nenhum material pendente no momento!", TEMA.ok, TEMA.bg)
     desenharFooter("Obra abastecida | Toque em VOLTAR")
     return
   end
 
-  local linha = 9
+  local linha = 14
+  local zebra = 0
   for _, req in ipairs(faltando) do
     if linha > h - 1 then
-      preencherCaixa(1, h, w, 1, colors.gray)
-      escrever(2, h, "... e mais " .. (#faltando - (linha - 9)) .. " itens ocultos", colors.lightGray, colors.gray)
+      preencherCaixa(1, h, w, 1, TEMA.footerBg)
+      escrever(2, h, "... e mais " .. (#faltando - zebra) .. " itens ocultos", TEMA.footerTxt, TEMA.footerBg)
       break
     end
 
-    preencherCaixa(1, linha, w, 1, colors.black)
+    local corLinha = (zebra % 2 == 0) and TEMA.linhaZebraA or TEMA.linhaZebraB
+    preencherCaixa(1, linha, w, 1, corLinha)
+    zebra = zebra + 1
 
     local qtd = tostring(req.count) .. "x"
     local item = req.name
@@ -557,28 +620,29 @@ local function desenharTelaDetalhe(limpar)
       item = item:sub(1, maxItemLen - 2) .. ".."
     end
 
-    escrever(2, linha, qtd, colors.lime)
-    escrever(8, linha, item, colors.white)
+    escrever(2, linha, qtd, TEMA.ok, corLinha)
+    escrever(8, linha, item, TEMA.texto, corLinha)
 
     local txtStatus, corStatus
     if req.statusAE == "OK" then
       txtStatus = "OK (" .. req.qtdAE .. ")"
-      corStatus = colors.lime
+      corStatus = TEMA.ok
     elseif req.statusAE == "PARCIAL" then
       txtStatus = "TEM " .. req.qtdAE
-      corStatus = colors.yellow
+      corStatus = TEMA.parcial
     elseif req.statusAE == "CRAFT" then
       txtStatus = "CRAFT"
-      corStatus = colors.cyan
+      corStatus = TEMA.craft
     else
       txtStatus = "S/PAT"
-      corStatus = colors.red
+      corStatus = TEMA.semPat
     end
-    escrever(colAE, linha, txtStatus, corStatus)
+    escrever(colAE, linha, txtStatus, corStatus, corLinha)
 
     if req.qtdAE > 0 then
-      local txtAcao = "ENVIAR"
-      escrever(colAcao, linha, txtAcao, colors.black, colors.lime)
+      local txtAcao = " ENVIAR "
+      preencherCaixa(colAcao, linha, #txtAcao, 1, TEMA.btnEnviar)
+      escrever(colAcao, linha, txtAcao, TEMA.btnEnviarTxt, TEMA.btnEnviar)
       table.insert(botoesAcaoItem, {
         x1 = colAcao,
         x2 = colAcao + #txtAcao - 1,
@@ -588,8 +652,9 @@ local function desenharTelaDetalhe(limpar)
         item = req
       })
     elseif req.craftavel then
-      local txtAcao = "CRAFT "
-      escrever(colAcao, linha, txtAcao, colors.black, colors.cyan)
+      local txtAcao = " CRAFT  "
+      preencherCaixa(colAcao, linha, #txtAcao, 1, TEMA.btnCraft)
+      escrever(colAcao, linha, txtAcao, TEMA.btnCraftTxt, TEMA.btnCraft)
       table.insert(botoesAcaoItem, {
         x1 = colAcao,
         x2 = colAcao + #txtAcao - 1,
@@ -599,14 +664,14 @@ local function desenharTelaDetalhe(limpar)
         item = req
       })
     else
-      escrever(colAcao + 2, linha, "--", colors.gray)
+      escrever(colAcao + 2, linha, "--", TEMA.textoMuted, corLinha)
     end
 
     linha = linha + 1
   end
 
   if linha < h then
-    preencherCaixa(1, linha, w, h - linha, colors.black)
+    preencherCaixa(1, linha, w, h - linha, TEMA.bg)
   end
 
   if linha <= h - 1 then
@@ -663,13 +728,13 @@ while true do
         local faltandoAtual = obterItensFaltandoObra(obraSelecionada.id)
         local okEnv, msg = exportarTodosItens(faltandoAtual)
         mensagemAcao = msg
-        corMensagemAcao = okEnv and colors.lime or colors.red
+        corMensagemAcao = okEnv and TEMA.ok or TEMA.semPat
         renderizar(false)
       elseif clicouEm(tx, ty, areaCraftarTudo) then
         local faltandoAtual = obterItensFaltandoObra(obraSelecionada.id)
         local okCraft, msg = craftarTodosItens(faltandoAtual)
         mensagemAcao = msg
-        corMensagemAcao = okCraft and colors.cyan or colors.red
+        corMensagemAcao = okCraft and TEMA.craft or TEMA.semPat
         renderizar(false)
       else
         for _, btn in ipairs(botoesAcaoItem) do
@@ -677,11 +742,11 @@ while true do
             if btn.tipo == "ENVIAR" then
               local okEnv, msg = exportarItemUnico(btn.item)
               mensagemAcao = msg
-              corMensagemAcao = okEnv and colors.lime or colors.red
+              corMensagemAcao = okEnv and TEMA.ok or TEMA.semPat
             elseif btn.tipo == "CRAFT" then
               local okCraft, msg = craftarItemUnico(btn.item)
               mensagemAcao = msg
-              corMensagemAcao = okCraft and colors.cyan or colors.red
+              corMensagemAcao = okCraft and TEMA.craft or TEMA.semPat
             end
             renderizar(false)
             break
