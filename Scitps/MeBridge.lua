@@ -1,4 +1,4 @@
--- v14.0 to dando commit e essa porcaria n atualiza o raw
+-- v15
 -- 1. Busca os perifericos
 local monitor = peripheral.find("monitor")
 local colony = peripheral.find("colony_integrator") or peripheral.find("colonyIntegrator")
@@ -19,7 +19,8 @@ for _, item in ipairs(perifericos) do
 end
 
 -- Lado onde o bau/postbox esta encostado no ME Bridge ("top", "bottom", "front", "back", "left", "right" ou "up", "down", "north", "south", "east", "west")
-local LADO_BAU = "top"
+-- O "@" na frente eh obrigatorio (API trata string sem @ como nome de periferico na rede CC)
+local LADO_BAU = "@top"
 
 -- 3. Configuracao do Monitor 5x5
 monitor.setTextScale(1)
@@ -153,7 +154,7 @@ local function checarItemAE2(itemId, qtdFalta)
   return "S/PAT", 0, false, filtro
 end
 
--- Exporta um unico item para o bau encostado no ME Bridge usando LADO_BAU ("top")
+-- Exporta um unico item para o bau encostado no ME Bridge usando LADO_BAU ("@top")
 local function exportarItemUnico(item)
   if not item or not item.filtroAE or item.qtdAE <= 0 then
     return false, "Sem estoque no AE2."
